@@ -725,6 +725,9 @@ if (is_file($urlList)) {
             if (function_exists('icomplyNationwideTownPath') && icomplyNationwideTownPath($urlPath)) {
                 continue;
             }
+            if (function_exists('icomplyFireAlarmInstallerNationwidePath') && icomplyFireAlarmInstallerNationwidePath($urlPath)) {
+                continue;
+            }
             $localNonGm = preg_match('#/(?:burnley|liverpool|preston|chester|warrington|blackpool)(?:/|$)#i', $urlPath)
                 || preg_match('#-(?:burnley|liverpool|preston|chester|warrington|blackpool)$#i', $urlPath);
             if ($localNonGm) {
