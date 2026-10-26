@@ -11,6 +11,7 @@ require_once __DIR__ . '/netlify-badge.php';
 <?php
 require_once __DIR__ . '/cookie-banner.php';
 require_once __DIR__ . '/lead-popup.php';
+require_once __DIR__ . '/vcard-offer.php';
 echo icomplyNetlifyBadgeStripHtml();
 ?>
 </body>
