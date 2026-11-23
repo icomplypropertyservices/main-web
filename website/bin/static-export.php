@@ -211,6 +211,7 @@ $required = [
     '/renewals',
     '/renewals/thanks',
     '/pages/about',
+    '/pages/team',
     '/pages/photo-credits',
     '/pages/areas',
     '/pages/manufacturers',
@@ -1009,6 +1010,8 @@ function icomplyPrettyUrlRedirects(): string
 # Root PHP aliases that 301 in website/*.php
 /about                   /pages/about    301
 /about/                  /pages/about    301
+/team                    /pages/team     301
+/team/                   /pages/team     301
 /faq                     /pages/faq      301
 /faq/                    /pages/faq      301
 /packages                /pages/packages 301
@@ -1136,6 +1139,8 @@ __LIVE_404_REDIRECTS__
 /become-a-subcontractor/ /become-a-subcontractor.php  200!
 /pages/about             /pages/about.php             200!
 /pages/about/            /pages/about.php             200!
+/pages/team              /pages/team.php              200!
+/pages/team/             /pages/team.php              200!
 /pages/areas             /pages/areas.php             200!
 /pages/areas/            /pages/areas.php             200!
 /pages/services          /pages/services.php          200!

@@ -486,6 +486,16 @@
   status = 301
 
 [[redirects]]
+  from = "/team"
+  to = "/pages/team"
+  status = 301
+
+[[redirects]]
+  from = "/team/"
+  to = "/pages/team"
+  status = 301
+
+[[redirects]]
   from = "/faq"
   to = "/pages/faq"
   status = 301
@@ -1291,6 +1301,18 @@
 [[redirects]]
   from = "/pages/about/"
   to = "/pages/about.php"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/pages/team"
+  to = "/pages/team.php"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/pages/team/"
+  to = "/pages/team.php"
   status = 200
   force = true
 

@@ -37,6 +37,7 @@ if (!$popularAreas) {
 $mainPages = [
     ['href' => rtrim(SITE_URL, '/') . '/', 'label' => 'Home'],
     ['href' => url('/pages/about.php'), 'label' => 'About'],
+    ['href' => url('/pages/team.php'), 'label' => 'Meet the Team'],
     ['href' => url('/pages/services/index.php'), 'label' => 'All services'],
     ['href' => url('/pages/areas/index.php'), 'label' => 'All areas'],
     ['href' => url('/pages/manufacturers/index.php'), 'label' => 'Manufacturers / brands'],

@@ -221,6 +221,7 @@ function icomplyNavPackageLinks(): array
         ['href' => url('/pages/emergency.php'), 'label' => 'Emergency call-out'],
         ['href' => url('/pages/services/ev-chargers'), 'label' => 'EV chargers'],
         ['href' => url('/pages/about.php'), 'label' => 'About'],
+        ['href' => url('/pages/team.php'), 'label' => 'Meet the Team'],
         ['href' => url('/pages/faq.php'), 'label' => 'FAQ'],
         ['href' => url('/pages/reviews.php'), 'label' => 'Reviews'],
     ]);
