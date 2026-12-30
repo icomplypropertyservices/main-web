@@ -40,13 +40,13 @@ for (const f of ['/_redirects', '/_headers', '/index.html']) if (!live[f]) throw
 
 const rules = await (await api(`/sites/${SITE}/files/${encodeURIComponent('_redirects')}`, { headers: { accept: 'application/vnd.bitballoon.v1.raw' } })).text()
 if (sha(rules) !== live['/_redirects']) throw new Error('The redirect rules did not arrive whole')
-const RULE = '/pages/keywords/:keyword/:town  /.netlify/functions/town  200'
-const lines = rules.split('\n').filter(l => l.trim() !== RULE)
+const RULES = ['/pages/keywords/:keyword/:town  /.netlify/functions/town  200', '/pages/keywords/:keyword  /.netlify/functions/town  200']
+const lines = rules.split('\n').filter(l => !RULES.includes(l.trim()))
 // Directly above the first rule that would catch these addresses, so earlier, more exact rules still win.
 const at = lines.findIndex(l => /^\/pages\/(keywords\/)?(\*|:\S+\/(\*|:\S+))\s/.test(l))
 if (at < 0) throw new Error('Could not find the rule that removed these pages')
 console.log('putting the town rule above:', lines[at])
-lines.splice(at, 0, RULE)
+lines.splice(at, 0, ...RULES)
 
 const mine = { '/_redirects': Buffer.from(lines.join('\n')) }
 const pics = path.join(root, 'website/assets/images/page-types/keywords')
@@ -78,7 +78,8 @@ const bad = []
 const see = async (p, want, has) => { const r = await fetch(draft + p, { redirect: 'manual' }); const t = await r.text(); if (r.status !== want || (has && !t.includes(has))) bad.push(`${p} gave ${r.status}, wanted ${want}`) }
 const kws = fs.readFileSync(path.join(here, 'data/keywords.txt'), 'utf8').trim().split('\n')
 for (let i = 0; i < kws.length; i += 25) await see(`/pages/keywords/${kws[i]}/burnley`, 200, '<h1')
-await see('/pages/keywords/not-a-thing/burnley', 410)
+await see('/pages/keywords/not-a-thing/burnley', 301)
+await see('/pages/keywords/not-a-thing', 301)
 const html = Object.keys(live).filter(p => p.endsWith('/index.html') && !/^\/(shop|products)\//.test(p))
 for (let i = 0; i < html.length; i += Math.ceil(html.length / 60)) { const p = html[i].slice(0, -10); const a = await fetch('https://icomplypropertyservices.co.uk' + p, { redirect: 'manual' }); await see(p, a.status) }
 if (bad.length) { console.error(bad.slice(0, 20).join('\n')); throw new Error(bad.length + ' checks failed. The live site has not been changed.') }

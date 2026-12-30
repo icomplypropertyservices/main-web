@@ -8,6 +8,9 @@ import nationwide from './data/nationwide.json' with { type: 'json' }
 import manufacturers from './data/manufacturers.json' with { type: 'json' }
 import jobs from './data/jobs.json' with { type: 'json' }
 import known from './data/keywords.txt'
+import live from './data/live-hubs.txt'
+import keywordServices from '../../website/data/keyword-services.json' with { type: 'json' }
+import keywordFallback from '../../website/data/keyword-service-fallback.json' with { type: 'json' }
 
 const SITE = 'https://icomplypropertyservices.co.uk'
 const DATA = { keywords, places, services, nationwide, manufacturers, jobs }
@@ -24,21 +27,28 @@ globalThis.fetch = async (u, o) => {
   return new Response('', { status: 404 })
 }
 
-const gone = () => new Response('<!doctype html><title>Page removed</title><p>This page has been removed. <a href="/">Go to the home page</a>.', {
-  status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'netlify-cdn-cache-control': 'public, durable, s-maxage=2592000' } })
+// No visitor lands on an error. An address with no page goes to the closest page that does exist:
+// that keyword's guide, else its service, else the list of services.
+const FILES = new Set(live.trim().split('\n'))
+const nearest = (keyword, town) => {
+  const service = keywordServices[keyword] || keywordFallback[keyword]
+  const to = [town && `/pages/keywords/${keyword}`, service && `/pages/services/${service}`].find(p => p && FILES.has(p)) || '/pages/services'
+  return new Response(null, { status: 301, headers: { location: SITE + to + '/', 'cache-control': 'public, max-age=3600', 'netlify-cdn-cache-control': 'public, durable, s-maxage=2592000' } })
+}
 
 export default async request => {
   const path = new URL(request.url).pathname.replace(/\/+$/, '')
   const m = path.match(/^\/pages\/keywords\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/)
-  if (!m || !KNOWN.has(m[1])) return gone()
-  const r = await page(new Request(SITE + path), { next: async () => new Response('', { status: 404 }) })
-  if (r.status === 404 || r.status === 410) return gone()
+  if (!m) return nearest()
+  if (!m[2] || !KNOWN.has(m[1])) return nearest(m[1], m[2])
+  let r
+  try { r = await page(new Request(SITE + path), { next: async () => new Response('', { status: 404 }) }) } catch (e) { console.error(path, e) }
+  // A fault must not be remembered as a permanent move, so this one is temporary.
+  if (!r || r.status >= 500) return Response.redirect(SITE + '/pages/services/', 302)
+  if (r.status !== 200) return nearest(m[1], m[2])
   const h = new Headers(r.headers)
   // Each page is made once, then kept on Netlify's servers, so repeat visits cost no compute.
-  if (r.status === 200) {
-    h.set('cache-control', 'public, max-age=3600')
-    h.set('netlify-cdn-cache-control', 'public, durable, s-maxage=31536000')
-    h.set('netlify-vary', 'query=none')
-  }
-  return new Response(r.body, { status: r.status, headers: h })
+  h.set('cache-control', 'public, max-age=3600')
+  h.set('netlify-cdn-cache-control', 'public, durable, s-maxage=31536000')
+  return new Response(r.body, { status: 200, headers: h })
 }
