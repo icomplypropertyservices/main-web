@@ -11,10 +11,13 @@
 
 name: Deploy to Netlify
 
+# 30 Dec 2026: automatic deploys on push are OFF. The live site (December, about 54,500
+# files) is newer than this repo, so a deploy from here would replace it with the October
+# version. Turn the push trigger back on once live-site/README.md says the repo matches live.
 on:
-  push:
-    branches:
-      - main
+  # push:
+  #   branches:
+  #     - main
   workflow_dispatch:
 
 concurrency:
