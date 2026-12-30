@@ -26,11 +26,12 @@ const json = async (p, o) => (await api(p, o)).json()
 const site = await json(`/sites/${SITE}`)
 const before = site.published_deploy?.id
 const live = {}
-for (let page = 1; ; page++) {
-  const list = await json(`/sites/${SITE}/files?per_page=1000&page=${page}`)
-  const n = Object.keys(live).length
+// Netlify may send the list whole or in pages of its own size. Keep asking until nothing new comes.
+for (let page = 1; page < 3000; page++) {
+  const list = await json(`/sites/${SITE}/files?page=${page}&per_page=1000`), n = Object.keys(live).length
   for (const f of list) live[f.path] = f.sha
-  if (!list.length || Object.keys(live).length === n || list.length < 1000) break
+  if (page === 1) console.log('first page of files:', list.length)
+  if (Object.keys(live).length === n) break
 }
 const count = Object.keys(live).length
 console.log('live release', before, 'files', count)
