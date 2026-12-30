@@ -26,11 +26,11 @@ const json = async (p, o) => (await api(p, o)).json()
 const site = await json(`/sites/${SITE}`)
 const before = site.published_deploy?.id
 const live = {}
-// Netlify may send the list whole or in pages of its own size. Keep asking until nothing new comes.
-for (let page = 1; page < 3000; page++) {
-  const list = await json(`/sites/${SITE}/files?page=${page}&per_page=1000`), n = Object.keys(live).length
-  for (const f of list) live[f.path] = f.sha
-  if (page === 1) console.log('first page of files:', list.length)
+// Netlify may send the list whole or in pages of its own size. Ask for ten at a time until nothing new comes.
+for (let page = 1; page < 5000; page += 10) {
+  const n = Object.keys(live).length
+  const lists = await Promise.all([...Array(10)].map((_, k) => json(`/sites/${SITE}/files?page=${page + k}`)))
+  for (const f of lists.flat()) live[f.path] = f.sha
   if (Object.keys(live).length === n) break
 }
 const count = Object.keys(live).length
@@ -38,8 +38,21 @@ console.log('live release', before, 'files', count)
 if (count < 54000) throw new Error('The live file list looks short. Stopping so nothing is lost.')
 for (const f of ['/_redirects', '/_headers', '/index.html']) if (!live[f]) throw new Error(f + ' is missing from the live list')
 
-const rules = await (await api(`/sites/${SITE}/files/${encodeURIComponent('_redirects')}`, { headers: { accept: 'application/vnd.bitballoon.v1.raw' } })).text()
-if (sha(rules) !== live['/_redirects']) throw new Error('The redirect rules did not arrive whole')
+// The redirect rules must arrive byte for byte, so each way of asking is checked against the fingerprint.
+let rules
+const raw = { accept: 'application/vnd.bitballoon.v1.raw' }
+for (const [from, headers] of [
+  [`/sites/${SITE}/files/_redirects`, raw], [`/sites/${SITE}/files/%2F_redirects`, raw], [`/sites/${SITE}/files//_redirects`, raw],
+  [`/deploys/${before}/files/_redirects`, raw], [`/sites/${SITE}/files/_redirects`, { ...raw, 'content-type': raw.accept }],
+  [`/sites/${SITE}/files/_redirects`, {}],
+]) {
+  try {
+    const r = await api(from, { headers }), b = Buffer.from(await r.arrayBuffer()), ok = sha(b) === live['/_redirects']
+    console.log(from, r.headers.get('content-type'), b.length, 'bytes', ok ? 'MATCH' : 'no match: ' + JSON.stringify(b.toString().slice(0, 160)))
+    if (ok) { rules = b.toString(); break }
+  } catch (e) { console.log(e.message.slice(0, 200)) }
+}
+if (!rules) throw new Error('The redirect rules did not arrive whole')
 const RULES = ['/pages/keywords/:keyword/:town  /.netlify/functions/town  200', '/pages/keywords/:keyword  /.netlify/functions/town  200']
 const lines = rules.split('\n').filter(l => !RULES.includes(l.trim()))
 // Directly above the first rule that would catch these addresses, so earlier, more exact rules still win.
