@@ -1,0 +1,23 @@
+# Puts the keyword x town pages back on the live site. See live-site/town-pages/README.md.
+# Runs only when one of these two branches is pushed. It never builds or uploads the October site.
+name: Town pages
+on:
+  push:
+    branches: [town-pages-draft, town-pages-live]
+concurrency: { group: netlify-production, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  town-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save --prefix "$RUNNER_TEMP/b" esbuild@0.25.0
+      - run: '"$RUNNER_TEMP/b/node_modules/.bin/esbuild" live-site/town-pages/handler.mjs --bundle --platform=node --format=cjs --target=node20 --loader:.txt=text --minify --outfile="$RUNNER_TEMP/town.js"'
+      - run: node live-site/town-pages/publish.mjs
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          BUNDLE: ${{ runner.temp }}/town.js
+          PUBLISH: ${{ github.ref_name == 'town-pages-live' && 'yes' || 'no' }}
