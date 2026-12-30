@@ -1,0 +1,24 @@
+# Copies the public live website into live/ on this branch. Does not deploy and uses no secrets.
+name: Capture live site
+on:
+  push:
+    branches: [live-site-2026-12-30]
+    paths: [live-tools/capture.py]
+permissions:
+  contents: write
+concurrency: capture-live-site
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python3 -u live-tools/capture.py
+      - name: Save to this branch
+        run: |
+          git config user.name "iComply site backup"
+          git config user.email "icomplypropertyservices@gmail.com"
+          git add -f live live-tools
+          git commit -qm "Copy of the live website [skip ci] [skip netlify]"
+          git push origin HEAD:live-site-2026-12-30
